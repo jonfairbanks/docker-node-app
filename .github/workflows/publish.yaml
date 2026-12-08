@@ -110,13 +110,29 @@ jobs:
       - name: Read package version
         id: package
         run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+      - name: Verify Checked-Out Source
+        id: source
+        env:
+          SOURCE_SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid verified source SHA." >&2
+            exit 1
+          fi
+          if [ "$(git rev-parse HEAD)" != "$SOURCE_SHA" ]; then
+            echo "Checked-out source does not match the verified release commit." >&2
+            exit 1
+          fi
+          echo "short_sha=${SOURCE_SHA:0:7}" >> "$GITHUB_OUTPUT"
       - name: Generate image metadata
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: jonfairbanks/docker-node-app
+          labels: |
+            org.opencontainers.image.revision=${{ needs.verify.outputs.sha }}
           tags: |
-            type=sha
+            type=raw,value=sha-${{ steps.source.outputs.short_sha }}
             type=raw,value=develop,enable=${{ needs.verify.outputs.branch == 'develop' }}
             type=raw,value=latest,enable=${{ needs.verify.outputs.branch == 'master' }}
             type=raw,value=${{ steps.package.outputs.version }},enable=${{ needs.verify.outputs.branch == 'master' }}
