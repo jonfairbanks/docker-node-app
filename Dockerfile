@@ -2,7 +2,7 @@
 
 FROM node:26-alpine AS base
 ENV NPM_CONFIG_ENGINE_STRICT=true
-RUN apk add --no-cache --upgrade tini tzdata 'zlib>=1.3.2-r1'
+RUN apk add --no-cache --upgrade tini tzdata 'zlib>=1.3.2-r1' 'busybox>=1.38.0-r12'
 WORKDIR /app
 
 FROM base AS dependencies
